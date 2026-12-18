@@ -1,0 +1,261 @@
+{
+  "name": "CloudRepairQA",
+  "base_class": "ENVITaskFromProcedure",
+  "routine": "cloud_repair_qa_task",
+  "display_name": "Cloud Repair QA",
+  "description": "Audits outputs from multiple cloud-removal tools and writes per-pixel keep, accept, review, and reject decisions.",
+  "revision": "0.2.0",
+  "schema": "envitask_3.2",
+  "parameters": [
+    {
+      "name": "TARGET_RASTER",
+      "display_name": "Original Cloudy Target Raster",
+      "type": "ENVIRASTER",
+      "direction": "input",
+      "required": true,
+      "description": "Specify the original cloudy optical raster."
+    },
+    {
+      "name": "CLOUD_MASK_RASTER",
+      "display_name": "Cloud Mask",
+      "type": "ENVIRASTER",
+      "direction": "input",
+      "required": true,
+      "description": "Single-band mask: 0 clear, 1 thin cloud, 2 thick cloud, 3 uncertain."
+    },
+    {
+      "name": "CANDIDATE_1",
+      "display_name": "Candidate 1",
+      "type": "ENVIRASTER",
+      "direction": "input",
+      "required": true,
+      "description": "First cloud-removal result with the same grid and bands as the target."
+    },
+    {
+      "name": "CANDIDATE_2",
+      "display_name": "Candidate 2",
+      "type": "ENVIRASTER",
+      "direction": "input",
+      "required": false,
+      "description": "Optional second cloud-removal result."
+    },
+    {
+      "name": "CANDIDATE_3",
+      "display_name": "Candidate 3",
+      "type": "ENVIRASTER",
+      "direction": "input",
+      "required": false,
+      "description": "Optional third cloud-removal result."
+    },
+    {
+      "name": "CANDIDATE_4",
+      "display_name": "Candidate 4",
+      "type": "ENVIRASTER",
+      "direction": "input",
+      "required": false,
+      "description": "Optional fourth cloud-removal result."
+    },
+    {
+      "name": "UNCERTAINTY_1",
+      "display_name": "Uncertainty 1",
+      "type": "ENVIRASTER",
+      "direction": "input",
+      "required": false,
+      "description": "Optional single-band uncertainty for Candidate 1; higher means less reliable."
+    },
+    {
+      "name": "UNCERTAINTY_2",
+      "display_name": "Uncertainty 2",
+      "type": "ENVIRASTER",
+      "direction": "input",
+      "required": false,
+      "description": "Optional single-band uncertainty for Candidate 2."
+    },
+    {
+      "name": "UNCERTAINTY_3",
+      "display_name": "Uncertainty 3",
+      "type": "ENVIRASTER",
+      "direction": "input",
+      "required": false,
+      "description": "Optional single-band uncertainty for Candidate 3."
+    },
+    {
+      "name": "UNCERTAINTY_4",
+      "display_name": "Uncertainty 4",
+      "type": "ENVIRASTER",
+      "direction": "input",
+      "required": false,
+      "description": "Optional single-band uncertainty for Candidate 4."
+    },
+    {
+      "name": "REFERENCE_1",
+      "display_name": "Historical Reference 1",
+      "type": "ENVIRASTER",
+      "direction": "input",
+      "required": false,
+      "description": "Optional first historical reference raster."
+    },
+    {
+      "name": "REFERENCE_2",
+      "display_name": "Historical Reference 2",
+      "type": "ENVIRASTER",
+      "direction": "input",
+      "required": false,
+      "description": "Optional second historical reference raster."
+    },
+    {
+      "name": "UNCERTAINTY_SCALE",
+      "display_name": "Uncertainty Scale",
+      "type": "DOUBLE",
+      "direction": "input",
+      "required": true,
+      "default": 1.0,
+      "min": 0.000001,
+      "description": "Raw uncertainty value representing maximum uncertainty."
+    },
+    {
+      "name": "THIN_MAX_RISK",
+      "display_name": "Thin-Cloud Maximum Risk",
+      "type": "DOUBLE",
+      "direction": "input",
+      "required": true,
+      "default": 0.55,
+      "min": 0.0,
+      "max": 1.0,
+      "description": "Maximum candidate risk accepted for thin-cloud correction."
+    },
+    {
+      "name": "THIN_AGREEMENT_MAX_RISK",
+      "display_name": "Thin-Cloud Maximum Disagreement",
+      "type": "DOUBLE",
+      "direction": "input",
+      "required": true,
+      "default": 0.35,
+      "min": 0.0,
+      "max": 1.0,
+      "description": "Maximum candidate disagreement for thin-cloud acceptance."
+    },
+    {
+      "name": "THICK_MAX_RISK",
+      "display_name": "Thick-Cloud Maximum Risk",
+      "type": "DOUBLE",
+      "direction": "input",
+      "required": true,
+      "default": 0.35,
+      "min": 0.0,
+      "max": 1.0,
+      "description": "Maximum candidate risk accepted for thick-cloud reconstruction."
+    },
+    {
+      "name": "AGREEMENT_MAX_RISK",
+      "display_name": "Thick-Cloud Maximum Disagreement",
+      "type": "DOUBLE",
+      "direction": "input",
+      "required": true,
+      "default": 0.18,
+      "min": 0.0,
+      "max": 1.0,
+      "description": "Maximum candidate disagreement for thick-cloud acceptance."
+    },
+    {
+      "name": "REFERENCE_MAX_RISK",
+      "display_name": "Maximum Reference Inconsistency",
+      "type": "DOUBLE",
+      "direction": "input",
+      "required": true,
+      "default": 0.20,
+      "min": 0.0,
+      "max": 1.0,
+      "description": "Maximum temporal reference inconsistency for thick-cloud acceptance."
+    },
+    {
+      "name": "REVIEW_MAX_RISK",
+      "display_name": "Maximum Risk for Manual Review",
+      "type": "DOUBLE",
+      "direction": "input",
+      "required": true,
+      "default": 0.85,
+      "min": 0.0,
+      "max": 1.0,
+      "description": "Risk above which a pixel is rejected instead of sent to review."
+    },
+    {
+      "name": "MIN_SUPPORT",
+      "display_name": "Minimum Thick-Cloud Candidate Support",
+      "type": "UINT",
+      "direction": "input",
+      "required": true,
+      "default": 2,
+      "min": 1,
+      "max": 4,
+      "description": "Minimum valid candidates required for thick-cloud acceptance."
+    },
+    {
+      "name": "REPORT_PATH",
+      "display_name": "Audit CSV Path",
+      "type": "STRING",
+      "direction": "input",
+      "required": false,
+      "default": "",
+      "description": "Optional CSV report path. If empty, a report is written beside the action raster."
+    },
+    {
+      "name": "OUTPUT_ACTION_RASTER",
+      "display_name": "Action Map",
+      "type": "ENVIRASTER",
+      "direction": "output",
+      "required": true,
+      "uri_param": "OUTPUT_ACTION_URI",
+      "description": "Output raster: 0 nodata, 1 keep, 2 accept, 3 review, 4 reject."
+    },
+    {
+      "name": "OUTPUT_ACTION_URI",
+      "display_name": "Action Map URI",
+      "type": "ENVIURI",
+      "direction": "input",
+      "required": false,
+      "auto_extension": ".dat",
+      "is_temporary": true,
+      "description": "Fully qualified output filename for the action map."
+    },
+    {
+      "name": "OUTPUT_SELECTED_RASTER",
+      "display_name": "Selected-Candidate Map",
+      "type": "ENVIRASTER",
+      "direction": "output",
+      "required": true,
+      "uri_param": "OUTPUT_SELECTED_URI",
+      "description": "Output raster: 0 none, 1..4 candidate, 254 review, 255 reject."
+    },
+    {
+      "name": "OUTPUT_SELECTED_URI",
+      "display_name": "Selected-Candidate URI",
+      "type": "ENVIURI",
+      "direction": "input",
+      "required": false,
+      "auto_extension": ".dat",
+      "is_temporary": true,
+      "description": "Fully qualified output filename for the selected-candidate map."
+    },
+    {
+      "name": "OUTPUT_RISK_RASTER",
+      "display_name": "Risk Map",
+      "type": "ENVIRASTER",
+      "direction": "output",
+      "required": true,
+      "uri_param": "OUTPUT_RISK_URI",
+      "description": "Output raster: 0-100 risk, 255 nodata."
+    },
+    {
+      "name": "OUTPUT_RISK_URI",
+      "display_name": "Risk Map URI",
+      "type": "ENVIURI",
+      "direction": "input",
+      "required": false,
+      "auto_extension": ".dat",
+      "is_temporary": true,
+      "description": "Fully qualified output filename for the risk map."
+    }
+  ]
+}
+
